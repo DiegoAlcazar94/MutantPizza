@@ -2,7 +2,7 @@
 #include "sprites/sprites.h"
 
 // Color verde LCD retro estilo Tamagotchi / Game Boy (RGB565)
-#define COLOR_FONDO_LCD 0x8CA0 
+#define COLOR_FONDO_LCD 0xA54A
 
 static void dibujarSpriteMin(const uint16_t* sprite, int x, int y, int w, int h) {
   for (int j = 0; j < h; j++) {

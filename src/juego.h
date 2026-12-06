@@ -29,7 +29,7 @@
 #define COLOR_GRIS      0x8410
 #define COLOR_NARANJA   0xFD20
 #define COLOR_AZUL      0x001F
-#define COLOR_FONDO_HUEVO 0xE734
+#define COLOR_FONDO_HUEVO 0xA54A
 
 // ============================================================
 // TIEMPOS

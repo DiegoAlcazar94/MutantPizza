@@ -29,15 +29,6 @@ void leerBotones() {
   bool pulsadoCen = (cen == LOW && ultimoCen == HIGH);
   bool pulsadoDer = (der == LOW && ultimoDer == HIGH);
 
-  // Silenciar con dos laterales a la vez
-  if (pulsadoIzq && pulsadoDer) {
-    juego.silenciado = !juego.silenciado;
-    ultimoTiempo = ahora;
-    ultimoIzq = izq;
-    ultimoDer = der;
-    return;
-  }
-
   // Reinicio en pantalla de muerte manteniendo botones laterales
   if (juego.pantallaActual == PANTALLA_MUERTE) {
     bool ambosLaterales = (izq == LOW && der == LOW);
@@ -59,6 +50,22 @@ void leerBotones() {
     ultimoCen = cen;
     ultimoDer = der;
     return;
+  }
+
+  // Silenciar con dos laterales a la vez. Nadie los pulsa en el mismo instante
+  // exacto, así que al notar uno esperamos un momento por si llega el otro.
+  if (pulsadoIzq || pulsadoDer) {
+    delay(60);
+    if (digitalRead(PIN_IZQ) == LOW && digitalRead(PIN_DER) == LOW) {
+      juego.silenciado = !juego.silenciado;
+      sonarAccion(); // Solo se oye si se acaba de activar el sonido
+      forzarRedibujadoPantalla();
+      ultimoTiempo = ahora;
+      ultimoIzq = LOW;
+      ultimoCen = cen;
+      ultimoDer = LOW;
+      return;
+    }
   }
 
   switch (juego.pantallaActual) {

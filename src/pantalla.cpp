@@ -107,6 +107,13 @@ static void obtenerSprite(const uint16_t** sprite, int* tamano) {
 }
 
 static void dibujarIconos() {
+  if (juego.silenciado) {
+    tft.setTextColor(COLOR_NEGRO);
+    tft.setTextSize(1);
+    tft.setCursor(130, 24);
+    tft.print("MUDO");
+  }
+
   const uint16_t* iconosArr[] = {
     Icon_Eat,
     juego.luzApagada ? Icon_LightOff : Icon_LightOn1,

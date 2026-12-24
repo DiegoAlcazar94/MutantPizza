@@ -282,6 +282,7 @@ static void dibujarComer() {
 
   juego.temperatura    = 5;
   juego.diasSinCalor   = 0;
+  juego.minutosConFrio = 0;
   juego.pantallaActual = PANTALLA_MASCOTA;
   forzarRedibujadoPantalla();
   tft.fillScreen(COLOR_NEGRO);

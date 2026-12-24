@@ -20,6 +20,8 @@ void iniciarJuego() {
   juego.edadEnMinutos           = 0;
   juego.minutosEnFaseActual     = 0;
   juego.iconoSeleccionado       = 0;
+  juego.minutosConFrio          = 0;
+  juego.minutosSucia            = 0;
   juego.diasSinCalor            = 0;
   juego.diasSinLimpiar          = 0;
   juego.diasEnfermo             = 0;
@@ -27,6 +29,21 @@ void iniciarJuego() {
   juego.sonidoMuerteReproducido = false;
   juego.tiempoBotonMuerte       = 0;
   juego.botonesLateralesMuerte  = false;
+}
+
+// Enferma por frío o suciedad prolongados, y antes si se juntan los dos
+static void comprobarEnfermedad() {
+  if (juego.enferma) return;
+
+  if (juego.temperatura == 0) juego.minutosConFrio++; else juego.minutosConFrio = 0;
+  if (juego.sucia)            juego.minutosSucia++;   else juego.minutosSucia   = 0;
+
+  bool muchoFrio      = juego.minutosConFrio >= MINUTOS_ENFERMAR_UNA_CAUSA;
+  bool muchaSuciedad  = juego.minutosSucia   >= MINUTOS_ENFERMAR_UNA_CAUSA;
+  bool ambasALaVez    = juego.minutosConFrio >= MINUTOS_ENFERMAR_AMBAS &&
+                        juego.minutosSucia   >= MINUTOS_ENFERMAR_AMBAS;
+
+  if (muchoFrio || muchaSuciedad || ambasALaVez) juego.enferma = true;
 }
 
 static void comprobarMuerte() {
@@ -115,6 +132,8 @@ void tickJuego() {
   if (juego.edadEnMinutos % 120 == 0) {
     if (!juego.sucia) juego.sucia = true;
   }
+
+  comprobarEnfermedad();
 
   // Desobediencia
   if(juego.edadEnMinutos % 90 == 0){

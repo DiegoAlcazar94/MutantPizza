@@ -129,6 +129,9 @@ void leerBotones() {
         if (juego.enferma) {
           juego.enferma     = false;
           juego.diasEnfermo = 0;
+          // Al curarla vuelve a empezar la cuenta para enfermar
+          juego.minutosConFrio = 0;
+          juego.minutosSucia   = 0;
           sonarCurar();
         }
         ultimoTiempo = ahora;
@@ -145,6 +148,7 @@ void leerBotones() {
         if (juego.sucia) {
           juego.sucia          = false;
           juego.diasSinLimpiar = 0;
+          juego.minutosSucia   = 0;
           sonarLimpiar();
         }
         ultimoTiempo = ahora;

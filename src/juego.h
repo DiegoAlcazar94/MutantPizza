@@ -46,6 +46,10 @@
 #define SEGUNDOS_REINICIO 10
 #define VICTORIAS_FELICIDAD_MAX 3
 
+// Despierta pierde 1 de energía cada 4 h. Si no duerme con la luz apagada,
+// al día siguiente se queda sin energía y no quiere jugar.
+#define MINUTOS_BAJA_ENERGIA 240
+
 // Cuánto aguanta antes de enfermar (en minutos de juego)
 #define MINUTOS_ENFERMAR_UNA_CAUSA  720  // 12 h solo con frío o solo sucia
 #define MINUTOS_ENFERMAR_AMBAS      480  // 8 h con frío y sucia a la vez

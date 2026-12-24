@@ -208,7 +208,27 @@ static void pantallaFinMinijuego() {
 // ============================================================
 // INICIAR MINIJUEGO
 // ============================================================
+static void noPuedeJugar(const char* motivo) {
+  minijuegoActivo = false;
+  tft.fillScreen(COLOR_FONDO_LCD);
+  tft.setTextSize(1);
+  tft.setTextColor(COLOR_NEGRO);
+  tft.setCursor(10, 50);
+  tft.print(motivo);
+  tft.setCursor(10, 100);
+  tft.print("DER: volver al menu");
+}
+
 void iniciarMinijuego() {
+  if (juego.durmiendo && juego.luzApagada) {
+    noPuedeJugar("Shhh... esta durmiendo");
+    return;
+  }
+  if (juego.energia == 0) {
+    noPuedeJugar("Sin energia para jugar");
+    return;
+  }
+
   for (int i = 0; i < MAX_OBJETOS; i++) {
     objetos[i].activo = false;
     objetos[i].y      = Y_INICIO;

@@ -124,7 +124,7 @@ void tickJuego() {
       if (juego.energia < 5) juego.energia++;
     }
   } else if (!juego.durmiendo) {
-    if(juego.edadEnMinutos % 60 == 0){
+    if(juego.edadEnMinutos % MINUTOS_BAJA_ENERGIA == 0){
       if (juego.energia > 0) juego.energia--;
     }
   }

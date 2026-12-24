@@ -117,7 +117,14 @@ void leerBotones() {
             PANTALLA_COMER, PANTALLA_LUZ, PANTALLA_JUGAR, PANTALLA_CURAR,
             PANTALLA_LIMPIAR, PANTALLA_STATS, PANTALLA_DISCIPLINA
           };
-          juego.pantallaActual = destinos[juego.iconoSeleccionado];
+          uint8_t destino = destinos[juego.iconoSeleccionado];
+          if (seNiega(destino)) {
+            animarNegativa();
+            forzarRedibujadoPantalla();
+            ultimoTiempo = ahora;
+            break;
+          }
+          juego.pantallaActual = destino;
 
           // Cada vez que se entra a jugar empieza una partida nueva
           if (juego.pantallaActual == PANTALLA_JUGAR) iniciarMinijuego();

@@ -381,6 +381,29 @@ static void dibujarLimpiar() {
   tft.print("DER: volver");
 }
 
+void animarNegativa() {
+  const uint16_t* spriteActual = nullptr;
+  int tamano = 32;
+  obtenerSprite(&spriteActual, &tamano);
+
+  int xCentro  = (160 - tamano) / 2;
+  int yMascota = 90 - tamano;
+
+  tft.fillScreen(COLOR_FONDO_HUEVO);
+  tft.setTextColor(COLOR_ROJO);
+  tft.setTextSize(2);
+  tft.setCursor(20, 102);
+  tft.print("No quiero!");
+  sonarMinijuegoPierde();
+
+  for (int paso = 0; paso < 6; paso++) {
+    int x = (paso % 2 == 0) ? xCentro - 6 : xCentro + 6;
+    tft.fillRect(xCentro - 6, yMascota, tamano + 12, tamano, COLOR_FONDO_HUEVO);
+    dibujarSprite(spriteActual, x, yMascota, tamano, tamano);
+    delay(120);
+  }
+}
+
 void animarSoplido() {
   const int NUM_SOPLIDOS = 3;
   const int NUM_PASOS    = 5;

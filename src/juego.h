@@ -51,6 +51,9 @@
 // al día siguiente se queda sin energía y no quiere jugar.
 #define MINUTOS_BAJA_ENERGIA 240
 
+// Por cada punto de desobediencia, % de veces que se niega a comer o a jugar
+#define NEGARSE_POR_PUNTO 10
+
 // Cuánto aguanta antes de enfermar (en minutos de juego)
 #define MINUTOS_ENFERMAR_UNA_CAUSA  720  // 12 h solo con frío o solo sucia
 #define MINUTOS_ENFERMAR_AMBAS      480  // 8 h con frío y sucia a la vez

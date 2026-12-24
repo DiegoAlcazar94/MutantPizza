@@ -10,3 +10,6 @@ void tickJuego();
 
 // Dice si la mascota necesita algo (enciende el icono de alarma)
 bool hayProblema();
+
+// Decide al azar si se niega a comer o a jugar, según su desobediencia
+bool seNiega(uint8_t destino);

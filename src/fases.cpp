@@ -100,6 +100,13 @@ bool hayProblema() {
          (juego.durmiendo && !juego.luzApagada); // Pide que apagues la luz
 }
 
+bool seNiega(uint8_t destino) {
+  if (destino != PANTALLA_COMER && destino != PANTALLA_JUGAR) return false;
+  if (destino == PANTALLA_COMER && juego.temperatura == 0) return false; // Helada, acepta siempre
+  if (juego.durmiendo && juego.luzApagada) return false;
+  return random(0, 100) < juego.desobediencia * NEGARSE_POR_PUNTO;
+}
+
 void tickJuego() {
   if (!juego.viva) return;
   if (!juego.horaConfigurada) return;

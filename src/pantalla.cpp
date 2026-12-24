@@ -286,26 +286,47 @@ static void dibujarSetearHora() {
 }
 
 static void dibujarComer() {
-  tft.fillScreen(COLOR_NEGRO);
-  tft.setTextColor(COLOR_BLANCO);
-  tft.setTextSize(1);
-  tft.setCursor(40, 30);
-  tft.print("[MICROONDAS]");
-  tft.setCursor(55, 50);
-  tft.print("[  pizza  ]");
-  tft.setCursor(55, 65);
-  tft.print("[_________]");
-  tft.setTextColor(COLOR_GRIS);
-  tft.setCursor(40, 85);
-  tft.print("Precalentando...");
-  sonarComer();
-  delay(750);
+  const int NUM_PASOS = 6;
 
-  tft.fillRect(55, 50, 70, 16, COLOR_NEGRO);
-  tft.setTextColor(COLOR_AMARILLO);
-  tft.setCursor(55, 50);
-  tft.print("[ *pizza* ]");
-  delay(750);
+  const uint16_t* spriteActual = nullptr;
+  int tamano = 32;
+  obtenerSprite(&spriteActual, &tamano);
+
+  // Mueble, patas y puerta
+  tft.fillScreen(COLOR_FONDO_HUEVO);
+  tft.fillRect(18, 112, 14, 5, COLOR_NEGRO);
+  tft.fillRect(128, 112, 14, 5, COLOR_NEGRO);
+  tft.fillRoundRect(6, 14, 148, 98, 6, COLOR_NEGRO);
+  tft.fillRoundRect(8, 16, 144, 94, 5, COLOR_GRIS);
+  tft.fillRect(14, 22, 96, 82, COLOR_NEGRO);
+
+  // Panel de la derecha: reloj, botones y rueda
+  tft.fillRect(116, 24, 32, 16, COLOR_NEGRO);
+  for (int boton = 0; boton < 6; boton++) {
+    tft.fillRect(117 + (boton % 3) * 11, 46 + (boton / 3) * 10, 8, 7, COLOR_NEGRO);
+  }
+  tft.fillCircle(132, 84, 11, COLOR_NEGRO);
+  tft.fillCircle(132, 84, 8, COLOR_NARANJA);
+
+  int xMascota = 62 - tamano / 2;
+  int yMascota = 98 - tamano;
+
+  for (int paso = 0; paso < NUM_PASOS; paso++) {
+    // La luz de dentro parpadea y la pizza gira un poco en el plato
+    tft.fillRect(17, 25, 90, 76, (paso % 2 == 0) ? COLOR_AMARILLO : COLOR_NARANJA);
+    tft.fillRect(24, 98, 76, 2, COLOR_NEGRO);
+    dibujarSprite(spriteActual, xMascota + ((paso % 2 == 0) ? -2 : 2), yMascota, tamano, tamano);
+
+    // Cuenta atrás en el reloj
+    tft.fillRect(116, 24, 32, 16, COLOR_NEGRO);
+    tft.setTextColor(COLOR_VERDE);
+    tft.setTextSize(1);
+    tft.setCursor(120, 28);
+    tft.print("0:0");
+    tft.print((NUM_PASOS - paso + 1) / 2);
+    delay(250);
+  }
+  sonarComer(); // El "ding" del final
 
   juego.temperatura    = 5;
   juego.diasSinCalor   = 0;

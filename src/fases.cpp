@@ -49,6 +49,11 @@ static void comprobarEnfermedad() {
   if (muchoFrio || muchaSuciedad || ambasALaVez) juego.enferma = true;
 }
 
+bool haLlegadoALaVejez() {
+  return juego.fase == FASE_ADULTO &&
+         juego.minutosEnFaseActual >= (uint32_t)DIAS_VIDA_ADULTA * 24 * 60;
+}
+
 static void comprobarMuerte() {
   if (juego.diasSinCalor    >= DIAS_SIN_CALOR)    juego.viva = false;
   if (juego.diasSinLimpiar  >= DIAS_SIN_LIMPIAR)  juego.viva = false;
@@ -58,6 +63,8 @@ static void comprobarMuerte() {
   // La maldita solo vive un día
   if (juego.fase == FASE_MALDITO &&
       juego.minutosEnFaseActual >= (uint32_t)DIAS_VIDA_MALDITA * 24 * 60) juego.viva = false;
+
+  if (haLlegadoALaVejez()) juego.viva = false;
 
   if (!juego.viva) {
     juego.pantallaActual = PANTALLA_MUERTE;

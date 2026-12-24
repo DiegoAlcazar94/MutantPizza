@@ -546,6 +546,15 @@ static void dibujarMuerte() {
   if (juego.minutos < 10) tft.print("0");
   tft.print(juego.minutos);
 
+  tft.setCursor(58, 64);
+  tft.print("Vivio ");
+  tft.print(juego.edadEnMinutos / 1440);
+  tft.print(" dias");
+  if (haLlegadoALaVejez()) {
+    tft.setCursor(20, 76);
+    tft.print("Una vida muy sabrosa");
+  }
+
   if (juego.botonesLateralesMuerte && juego.tiempoBotonMuerte > 0) {
     unsigned long transcurrido = millis() - juego.tiempoBotonMuerte;
     int progreso = map(transcurrido, 0, SEGUNDOS_REINICIO * 1000, 0, 100);

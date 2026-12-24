@@ -10,6 +10,10 @@ static int posX = 64;
 static int dirX = 2;
 static bool necesidadRedibujarFondo = true;
 
+// true solo en el primer dibujo de una pantalla: ahí se pinta todo, y después
+// basta con repintar lo que cambia
+static bool pantallaNueva = true;
+
 // Buffer en RAM para hacer la copia de seguridad de la zona donde se moverá la mascota (hasta 64x64)
 static uint16_t bufferFondoMascota[64 * 64]; 
 static int posXAnterior = 64;
@@ -77,6 +81,19 @@ static void dibujarSprite(const uint16_t* sprite, int x, int y, int w, int h) {
         tft.drawPixel(x + i, y + j, pixel);
       }
     }
+  }
+}
+
+// Igual que dibujarSprite, pero pintando también el fondo liso. Al sustituir
+// cada píxel una sola vez, no hace falta borrar antes y no parpadea.
+static void dibujarSpriteOpaco(const uint16_t* sprite, int x, int y, int w, int h, uint16_t fondo) {
+  uint16_t fila[64];
+  for (int j = 0; j < h; j++) {
+    for (int i = 0; i < w; i++) {
+      uint16_t pixel = pgm_read_word(&sprite[j * w + i]);
+      fila[i] = (pixel == 0xFFFF) ? fondo : pixel;
+    }
+    tft.drawRGBBitmap(x, y + j, fila, w, 1);
   }
 }
 
@@ -247,15 +264,15 @@ static void dibujarMascota() {
 // FASE HUEVO
 
 static void dibujarHuevo() {
-  tft.fillRect(0, 0, 160, 128, COLOR_FONDO_HUEVO);
+  if (pantallaNueva) tft.fillScreen(COLOR_FONDO_HUEVO);
 
   int xRider = 48;
   int yRider = 30;
 
   if (frameActual == 0) {
-    dibujarSprite(Rider_Frame0, xRider, yRider, 64, 64);
+    dibujarSpriteOpaco(Rider_Frame0, xRider, yRider, 64, 64, COLOR_FONDO_HUEVO);
   } else {
-    dibujarSprite(Rider_Frame1, xRider, yRider, 64, 64);
+    dibujarSpriteOpaco(Rider_Frame1, xRider, yRider, 64, 64, COLOR_FONDO_HUEVO);
   }
 
   if (!juego.horaConfigurada) {
@@ -267,12 +284,12 @@ static void dibujarHuevo() {
 }
 
 static void dibujarSetearHora() {
-  tft.fillScreen(COLOR_NEGRO);
+  if (pantallaNueva) tft.fillScreen(COLOR_NEGRO);
   tft.setTextColor(COLOR_AMARILLO);
   tft.setTextSize(2);
   tft.setCursor(20, 20);
   tft.print("HORA:");
-  tft.setTextColor(COLOR_BLANCO);
+  tft.setTextColor(COLOR_BLANCO, COLOR_NEGRO); // Con fondo, para tapar la hora anterior
   tft.setCursor(20, 50);
   if (juego.hora < 10) tft.print("0");
   tft.print(juego.hora);
@@ -474,9 +491,9 @@ void animarSoplido() {
 }
 
 static void dibujarStats() {
-  tft.fillScreen(COLOR_NEGRO);
+  if (pantallaNueva) tft.fillScreen(COLOR_NEGRO);
   tft.setTextSize(1);
-  tft.setTextColor(COLOR_BLANCO);
+  tft.setTextColor(COLOR_BLANCO, COLOR_NEGRO); // Con fondo, para tapar los valores anteriores
   tft.setCursor(5, 10);  tft.print("TEMP:     "); tft.print(juego.temperatura);
   tft.setCursor(5, 25);  tft.print("ENERGIA:  "); tft.print(juego.energia);
   tft.setCursor(5, 40);  tft.print("FELICIDAD:"); tft.print(juego.felicidad);
@@ -488,7 +505,7 @@ static void dibujarStats() {
   tft.setCursor(5, 115); tft.print("CEN:hora  DER:volver");
 
   // Reloj y edad a la derecha
-  tft.setTextColor(COLOR_AMARILLO);
+  tft.setTextColor(COLOR_AMARILLO, COLOR_NEGRO);
   tft.setCursor(100, 10);
   if (juego.hora < 10) tft.print("0");
   tft.print(juego.hora);
@@ -548,8 +565,8 @@ static void dibujarMuerte() {
     juego.sonidoMuerteReproducido = true;
   }
 
-  tft.fillScreen(COLOR_FONDO_HUEVO);
-  dibujarSprite(frameActual == 0 ? Ghost_Frame0 : Ghost_Frame1, 20, 20, 32, 42);
+  if (pantallaNueva) tft.fillScreen(COLOR_FONDO_HUEVO);
+  dibujarSpriteOpaco(frameActual == 0 ? Ghost_Frame0 : Ghost_Frame1, 20, 20, 32, 42, COLOR_FONDO_HUEVO);
 
   tft.setTextColor(COLOR_ROJO);
   tft.setTextSize(1);
@@ -576,7 +593,13 @@ static void dibujarMuerte() {
     tft.print("Una vida muy sabrosa");
   }
 
+  static bool barraVisible = false;
+  if (barraVisible && !juego.botonesLateralesMuerte) {
+    tft.fillRect(14, 90, 100, 6, COLOR_FONDO_HUEVO); // Han soltado los botones
+    barraVisible = false;
+  }
   if (juego.botonesLateralesMuerte && juego.tiempoBotonMuerte > 0) {
+    barraVisible = true;
     unsigned long transcurrido = millis() - juego.tiempoBotonMuerte;
     int progreso = map(transcurrido, 0, SEGUNDOS_REINICIO * 1000, 0, 100);
     progreso = constrain(progreso, 0, 100);
@@ -634,8 +657,47 @@ static void dibujarEvolucion() {
   tft.fillScreen(COLOR_NEGRO);
 }
 
+// Resume en un número los datos que salen en los menús. Si no cambia, no hay
+// nada que volver a dibujar.
+static uint32_t firmaDatos() {
+  uint32_t firma = juego.hora;
+  firma = firma * 60 + juego.minutos;
+  firma = firma * 6  + juego.temperatura;
+  firma = firma * 6  + juego.energia;
+  firma = firma * 6  + juego.felicidad;
+  firma = firma * 6  + juego.desobediencia;
+  firma = firma * 6  + juego.fase;
+  firma = firma * 2  + juego.sucia;
+  firma = firma * 2  + juego.enferma;
+  firma = firma * 2  + juego.luzApagada;
+  return firma;
+}
+
+// Pantallas quietas: solo se repintan si cambia algún dato
+static bool esMenu(uint8_t pantalla) {
+  return pantalla == PANTALLA_SETEAR_HORA || pantalla == PANTALLA_LUZ ||
+         pantalla == PANTALLA_CURAR       || pantalla == PANTALLA_LIMPIAR ||
+         pantalla == PANTALLA_STATS       || pantalla == PANTALLA_DISCIPLINA ||
+         pantalla == PANTALLA_ESTADO_ALTERADO;
+}
+
 void actualizarPantalla() {
+  static uint8_t  ultimaPantalla = 255;
+  static uint32_t ultimaFirma    = 0;
+  static bool     ultimaHoraPuesta = false;
+
   frameActual = !frameActual;
+
+  uint32_t firma = firmaDatos();
+  pantallaNueva  = juego.pantallaActual != ultimaPantalla ||
+                   juego.horaConfigurada != ultimaHoraPuesta;
+  bool nadaNuevo = !pantallaNueva && firma == ultimaFirma;
+
+  ultimaPantalla   = juego.pantallaActual;
+  ultimaFirma      = firma;
+  ultimaHoraPuesta = juego.horaConfigurada;
+
+  if (esMenu(juego.pantallaActual) && nadaNuevo) return;
 
   switch (juego.pantallaActual) {
     case PANTALLA_ANIMACION_HUEVO:  dibujarHuevo();          break;

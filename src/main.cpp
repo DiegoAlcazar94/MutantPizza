@@ -47,8 +47,9 @@ void loop() {
     tickJuego();
   }
 
-  // 3. Refresco de pantalla y animaciones (cada 500 ms)
-  if (ahora - ultimoFrame >= 500) {
+  // 3. Refresco de pantalla y animaciones (más rápido en el minijuego)
+  unsigned long msFrame = (juego.pantallaActual == PANTALLA_JUGAR) ? 100 : 500;
+  if (ahora - ultimoFrame >= msFrame) {
     ultimoFrame = ahora;
     actualizarPantalla();
   }

@@ -44,6 +44,7 @@
 #define DIAS_ENFERMO    3
 #define DIAS_SIN_FELIZ  5
 #define SEGUNDOS_REINICIO 10
+#define VICTORIAS_FELICIDAD_MAX 3
 
 // Cuánto aguanta antes de enfermar (en minutos de juego)
 #define MINUTOS_ENFERMAR_UNA_CAUSA  720  // 12 h solo con frío o solo sucia
@@ -88,6 +89,8 @@ struct EstadoJuego {
   uint8_t energia;
   uint8_t felicidad;
   uint8_t desobediencia;
+
+  uint8_t victorias; // Partidas ganadas desde el último premio de felicidad
 
   // Salud
   bool enferma;

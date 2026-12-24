@@ -1,5 +1,6 @@
 #include "minijuego.h"
 #include "sprites/sprites.h"
+#include "sonidos.h"
 
 // Color verde LCD retro estilo Tamagotchi / Game Boy (RGB565)
 #define COLOR_FONDO_LCD 0xA54A
@@ -20,7 +21,10 @@ static void dibujarSpriteMin(const uint16_t* sprite, int x, int y, int w, int h)
 // ============================================================
 #define NUM_CARRILES     3
 #define MAX_OBJETOS      8    // máximo de objetos en pantalla a la vez
-#define VELOCIDAD_INICIO 12    // píxeles que baja cada frame
+#define VELOCIDAD_INICIO 3    // píxeles que baja cada frame (10 frames por segundo)
+#define VELOCIDAD_MAXIMA 8
+#define SPAWNS_POR_NIVEL 5    // cada cuántos objetos sube la velocidad
+#define PROBABILIDAD_RATA 35  // de cada 100 objetos, cuántos son ratas
 #define VIDAS_INICIO     3
 #define COMIDA_PARA_GANAR 20
 
@@ -29,7 +33,8 @@ const int X_CARRILES[3] = { 26, 80, 133 };
 
 // Y donde está la mascota (fila de abajo)
 #define Y_MASCOTA  105
-#define Y_INICIO   -16  // donde aparecen los objetos
+#define Y_INICIO   12   // donde aparecen los objetos (justo debajo del marcador)
+#define Y_CHOQUE   90   // a esta altura el objeto toca a la mascota
 
 // Tipos de objeto
 #define OBJ_VACIO      0
@@ -58,7 +63,7 @@ static uint8_t spawnsHastaAhora;
 bool    minijuegoActivo;
 static bool    minijuegoGanado;
 
-#define FRAMES_ENTRE_SPAWNS 5
+#define FRAMES_ENTRE_SPAWNS 15
 
 // Redibuja las líneas divisorias en la zona del objeto para no romper la pantalla
 static void redibujarLineasEnArea(int y, int h) {
@@ -107,7 +112,7 @@ static void spawnearObjeto() {
       objetos[i].y      = Y_INICIO;
       objetos[i].carril = random(0, 3);
 
-      if (random(0, 4) == 0 && spawnsHastaAhora % 5 == 0) {
+      if (random(0, 100) < PROBABILIDAD_RATA) {
         objetos[i].tipo = OBJ_RATA;
       } else {
         objetos[i].tipo = random(OBJ_CHAMPINON, OBJ_BACON + 1);
@@ -163,10 +168,16 @@ static void pantallaFinMinijuego() {
     tft.print("GANASTE!");
     tft.setTextSize(1);
     tft.setCursor(10, 65);
-    tft.print("Felicidad +1");
 
-    if (juego.felicidad < 5) {
-      juego.felicidad++;
+    // Cada 3 victorias la felicidad sube al máximo
+    juego.victorias++;
+    if (juego.victorias >= VICTORIAS_FELICIDAD_MAX) {
+      juego.victorias = 0;
+      juego.felicidad = 5;
+      tft.print("Felicidad al maximo!");
+    } else {
+      if (juego.felicidad < 5) juego.felicidad++;
+      tft.print("Felicidad +1");
     }
 
   } else {
@@ -190,6 +201,8 @@ static void pantallaFinMinijuego() {
 
   // DESACTIVAMOS EL MINIJUEGO PARA NO VOLVER A ENTRAR A ESTA FUNCIÓN
   minijuegoActivo = false;
+
+  if (minijuegoGanado) sonarMinijuegoGana(); else sonarMinijuegoPierde();
 }
 
 // ============================================================
@@ -235,7 +248,7 @@ void actualizarMinijuego() {
     borrarObjeto(objetos[i]);
     objetos[i].y += velocidad;
 
-    if (objetos[i].y >= Y_MASCOTA - 4) {
+    if (objetos[i].y >= Y_CHOQUE) {
       if (objetos[i].carril == carrilMascota) {
         if (objetos[i].tipo == OBJ_RATA) {
           vidas--;
@@ -245,6 +258,7 @@ void actualizarMinijuego() {
           tft.setCursor(50, 2);
           tft.print("RATA!");
           delay(300);
+          dibujarHUD();
 
           if (vidas == 0) {
             minijuegoGanado = false;
@@ -254,6 +268,7 @@ void actualizarMinijuego() {
 
         } else {
           comidaRecogida++;
+          dibujarHUD();
 
           if (comidaRecogida >= COMIDA_PARA_GANAR) {
             minijuegoGanado = true;
@@ -274,13 +289,10 @@ void actualizarMinijuego() {
     framesSinSpawn = 0;
     spawnearObjeto();
 
-    if (spawnsHastaAhora % 5 == 0 && velocidad < 8) {
+    if (spawnsHastaAhora % SPAWNS_POR_NIVEL == 0 && velocidad < VELOCIDAD_MAXIMA) {
       velocidad++;
     }
   }
-
-  dibujarHUD();
-  dibujarMascotaJuego();
 }
 
 // ============================================================
@@ -295,8 +307,13 @@ void botonMinijuegoIzq() {
   }
 }
 
+// El botón central vuelve al carril del medio
 void botonMinijuegoCen() {
   if (!minijuegoActivo) return;
+  if (carrilMascota != 1) {
+    carrilMascota = 1;
+    dibujarMascotaJuego();
+  }
 }
 
 void botonMinijuegoDer() {

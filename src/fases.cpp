@@ -6,6 +6,7 @@ void iniciarJuego() {
   juego.energia                 = 5;
   juego.felicidad               = 5;
   juego.desobediencia           = 0;
+  juego.victorias               = 0;
   juego.enferma                 = false;
   juego.sucia                   = false;
   juego.maldita                 = false;

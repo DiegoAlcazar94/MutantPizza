@@ -55,6 +55,10 @@ static void comprobarMuerte() {
   if (juego.diasEnfermo     >= DIAS_ENFERMO)       juego.viva = false;
   if (juego.diasSinFeliz    >= DIAS_SIN_FELIZ)     juego.viva = false;
 
+  // La maldita solo vive un día
+  if (juego.fase == FASE_MALDITO &&
+      juego.minutosEnFaseActual >= (uint32_t)DIAS_VIDA_MALDITA * 24 * 60) juego.viva = false;
+
   if (!juego.viva) {
     juego.pantallaActual = PANTALLA_MUERTE;
   }

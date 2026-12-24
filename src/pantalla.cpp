@@ -441,7 +441,19 @@ static void dibujarStats() {
   tft.setCursor(5, 85);  tft.print("ENFERMA:  "); tft.print(juego.enferma ? "SI" : "NO");
   tft.setCursor(5, 100); tft.print("FASE:     "); tft.print(juego.fase);
   tft.setTextColor(COLOR_GRIS);
-  tft.setCursor(5, 115); tft.print("DER: volver");
+  tft.setCursor(5, 115); tft.print("CEN:hora  DER:volver");
+
+  // Reloj y edad a la derecha
+  tft.setTextColor(COLOR_AMARILLO);
+  tft.setCursor(100, 10);
+  if (juego.hora < 10) tft.print("0");
+  tft.print(juego.hora);
+  tft.print(":");
+  if (juego.minutos < 10) tft.print("0");
+  tft.print(juego.minutos);
+  tft.setCursor(100, 25);
+  tft.print("Dia ");
+  tft.print(juego.edadEnMinutos / 1440 + 1);
 }
 
 static void dibujarDisciplina() {

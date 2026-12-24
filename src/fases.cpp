@@ -91,8 +91,7 @@ static void actualizarReloj() {
     juego.hora    = (juego.hora + 1) % 24;
   }
 
-  if (juego.hora == HORA_DORMIR)    juego.durmiendo = true;
-  if (juego.hora == HORA_DESPERTAR) juego.durmiendo = false;
+  juego.durmiendo = (juego.hora >= HORA_DORMIR || juego.hora < HORA_DESPERTAR);
 }
 
 bool hayProblema() {

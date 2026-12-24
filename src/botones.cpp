@@ -89,9 +89,12 @@ void leerBotones() {
         ultimoTiempo = ahora;
       }
       if (pulsadoDer) {
-        juego.horaConfigurada       = true;
-        juego.minutosEnFaseActual  = 0; 
-        juego.pantallaActual       = PANTALLA_ANIMACION_HUEVO;
+        // La cuenta para nacer solo empieza la primera vez que se guarda la hora
+        if (!juego.horaConfigurada) juego.minutosEnFaseActual = 0;
+        juego.horaConfigurada = true;
+        juego.pantallaActual  = (juego.fase == FASE_HUEVO) ? PANTALLA_ANIMACION_HUEVO
+                                                           : PANTALLA_MASCOTA;
+        forzarRedibujadoPantalla();
         sonarAccion();    
         ultimoTiempo = ahora;
       }
@@ -182,6 +185,12 @@ void leerBotones() {
       break;
 
     case PANTALLA_STATS:
+      if (pulsadoCen) {
+        juego.pantallaActual = PANTALLA_SETEAR_HORA;
+        ultimoTiempo = ahora;
+        break;
+      }
+      // Sin break: el botón derecho vuelve atrás igual que en la siguiente
     case PANTALLA_ESTADO_ALTERADO:
       if (pulsadoDer) {
         juego.pantallaActual = PANTALLA_MASCOTA;

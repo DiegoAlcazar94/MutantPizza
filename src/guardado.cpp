@@ -3,7 +3,7 @@
 
 // Si cambias la struct EstadoJuego, suma 1 a esta versión: así se descartan las
 // partidas antiguas, que ya no encajarían.
-#define VERSION_GUARDADO 1
+#define VERSION_GUARDADO 2
 
 // No conviene guardar sin parar, porque la memoria flash se desgasta
 #define MS_ENTRE_GUARDADOS (5UL * 60UL * 1000UL)

@@ -23,6 +23,7 @@ void iniciarJuego() {
   juego.edadEnMinutos           = 0;
   juego.minutosEnFaseActual     = 0;
   juego.iconoSeleccionado       = 0;
+  juego.minutosParaRenir        = 0;
   juego.minutosConFrio          = 0;
   juego.minutosSucia            = 0;
   juego.diasSinCalor            = 0;
@@ -49,6 +50,11 @@ static void comprobarEnfermedad() {
   if (muchoFrio || muchaSuciedad || ambasALaVez) juego.enferma = true;
 }
 
+bool haLlegadoALaVejez() {
+  return juego.fase == FASE_ADULTO &&
+         juego.minutosEnFaseActual >= (uint32_t)DIAS_VIDA_ADULTA * 24 * 60;
+}
+
 static void comprobarMuerte() {
   if (juego.diasSinCalor    >= DIAS_SIN_CALOR)    juego.viva = false;
   if (juego.diasSinLimpiar  >= DIAS_SIN_LIMPIAR)  juego.viva = false;
@@ -58,6 +64,8 @@ static void comprobarMuerte() {
   // La maldita solo vive un día
   if (juego.fase == FASE_MALDITO &&
       juego.minutosEnFaseActual >= (uint32_t)DIAS_VIDA_MALDITA * 24 * 60) juego.viva = false;
+
+  if (haLlegadoALaVejez()) juego.viva = false;
 
   if (!juego.viva) {
     juego.pantallaActual = PANTALLA_MUERTE;
@@ -100,6 +108,13 @@ bool hayProblema() {
          (juego.durmiendo && !juego.luzApagada); // Pide que apagues la luz
 }
 
+bool seNiega(uint8_t destino) {
+  if (destino != PANTALLA_COMER && destino != PANTALLA_JUGAR) return false;
+  if (destino == PANTALLA_COMER && juego.temperatura == 0) return false; // Helada, acepta siempre
+  if (juego.durmiendo && juego.luzApagada) return false;
+  return random(0, 100) < juego.desobediencia * NEGARSE_POR_PUNTO;
+}
+
 void tickJuego() {
   if (!juego.viva) return;
   if (!juego.horaConfigurada) return;
@@ -120,6 +135,7 @@ void tickJuego() {
   }
 
   juego.edadEnMinutos++;
+  if (juego.minutosParaRenir > 0) juego.minutosParaRenir--;
   juego.minutosEnFaseActual++;
 
   // Temperatura baja siempre

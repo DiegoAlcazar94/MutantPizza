@@ -117,7 +117,15 @@ void leerBotones() {
             PANTALLA_COMER, PANTALLA_LUZ, PANTALLA_JUGAR, PANTALLA_CURAR,
             PANTALLA_LIMPIAR, PANTALLA_STATS, PANTALLA_DISCIPLINA
           };
-          juego.pantallaActual = destinos[juego.iconoSeleccionado];
+          uint8_t destino = destinos[juego.iconoSeleccionado];
+          if (seNiega(destino)) {
+            animarNegativa();
+            juego.minutosParaRenir = MINUTOS_PARA_RENIR;
+            forzarRedibujadoPantalla();
+            ultimoTiempo = ahora;
+            break;
+          }
+          juego.pantallaActual = destino;
 
           // Cada vez que se entra a jugar empieza una partida nueva
           if (juego.pantallaActual == PANTALLA_JUGAR) iniciarMinijuego();
@@ -174,7 +182,16 @@ void leerBotones() {
 
     case PANTALLA_DISCIPLINA:
       if (pulsadoCen) {
-        if (juego.desobediencia > 0) juego.desobediencia--;
+        if (juego.minutosParaRenir > 0) {
+          // Con motivo: aprende la lección
+          juego.minutosParaRenir = 0;
+          if (juego.desobediencia > 0) juego.desobediencia--;
+          sonarAccion();
+        } else if (juego.desobediencia > 0) {
+          // Sin motivo: no sirve de nada y se pone triste
+          if (juego.felicidad > 0) juego.felicidad--;
+          sonarNavegacion();
+        }
         ultimoTiempo = ahora;
       }
       if (pulsadoDer) {

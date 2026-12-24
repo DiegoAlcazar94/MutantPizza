@@ -44,12 +44,18 @@
 #define DIAS_ENFERMO    3
 #define DIAS_SIN_FELIZ  5
 #define DIAS_VIDA_MALDITA 1
+#define DIAS_VIDA_ADULTA  10
 #define SEGUNDOS_REINICIO 10
 #define VICTORIAS_FELICIDAD_MAX 3
 
 // Despierta pierde 1 de energía cada 4 h. Si no duerme con la luz apagada,
 // al día siguiente se queda sin energía y no quiere jugar.
 #define MINUTOS_BAJA_ENERGIA 240
+
+// Por cada punto de desobediencia, % de veces que se niega a comer o a jugar
+#define NEGARSE_POR_PUNTO 10
+// Minutos de juego que hay para reñirla después de que se niegue a algo
+#define MINUTOS_PARA_RENIR 15
 
 // Cuánto aguanta antes de enfermar (en minutos de juego)
 #define MINUTOS_ENFERMAR_UNA_CAUSA  720  // 12 h solo con frío o solo sucia
@@ -104,6 +110,9 @@ struct EstadoJuego {
   // Minutos seguidos con frío (temperatura 0) y sucia, para enfermar
   uint16_t minutosConFrio;
   uint16_t minutosSucia;
+
+  // Minutos que quedan para reñirla con motivo (0 = no ha hecho nada malo)
+  uint8_t minutosParaRenir;
 
   // Contadores de días en mal estado
   uint8_t diasSinCalor;

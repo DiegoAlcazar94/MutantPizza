@@ -13,6 +13,9 @@ void forzarRedibujadoPantalla();
 // Animación de limpiar la pizza a soplidos (dura unos 2,5 segundos)
 void animarSoplido();
 
+// La pizza dice que no con la cabeza (dura algo más de 1 segundo)
+void animarNegativa();
+
 // Se llama cada 500ms desde el loop para actualizar lo que se ve
 void actualizarPantalla();
 

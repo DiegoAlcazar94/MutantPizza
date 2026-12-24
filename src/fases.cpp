@@ -1,4 +1,6 @@
 #include "fases.h"
+#include "pantalla.h"
+#include "sonidos.h"
 
 void iniciarJuego() {
   juego.pantallaActual          = PANTALLA_ANIMACION_HUEVO;
@@ -89,9 +91,18 @@ static void actualizarReloj() {
   if (juego.hora == HORA_DESPERTAR) juego.durmiendo = false;
 }
 
+bool hayProblema() {
+  return juego.enferma || juego.sucia || juego.desobediencia >= 4 ||
+         juego.temperatura == 0 || juego.felicidad == 0 ||
+         (juego.durmiendo && !juego.luzApagada); // Pide que apagues la luz
+}
+
 void tickJuego() {
   if (!juego.viva) return;
   if (!juego.horaConfigurada) return;
+
+  bool problemaAntes  = hayProblema();
+  bool durmiendoAntes = juego.durmiendo;
 
   actualizarReloj();
 
@@ -153,4 +164,11 @@ void tickJuego() {
   comprobarMuerte();
   if (!juego.viva) return; // Si ha muerto no evoluciona (taparía la pantalla de muerte)
   comprobarEvolucion();
+
+  // Repintar para que el icono de alarma aparezca o desaparezca al momento
+  if (hayProblema() != problemaAntes || juego.durmiendo != durmiendoAntes) {
+    forzarRedibujadoPantalla();
+  }
+  // Suena al empezar un problema, o al despertar si surgió de noche
+  if (hayProblema() && !juego.durmiendo && (!problemaAntes || durmiendoAntes)) sonarAlarma();
 }

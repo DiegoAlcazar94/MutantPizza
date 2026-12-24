@@ -2,6 +2,7 @@
 #include "minijuego.h"
 #include "sprites/sprites.h"
 #include "sonidos.h"
+#include "fases.h"
 #include <pgmspace.h>
 
 static uint8_t frameActual = 0;
@@ -142,9 +143,7 @@ static void dibujarIconos() {
     int y = 110;
 
     if (i == 3) {
-      bool hayProblema = juego.enferma || juego.sucia || 
-                         juego.desobediencia >= 4 || juego.temperatura == 0 || juego.felicidad == 0;
-      if (hayProblema) dibujarSprite(Icon_Alarm, x, y, 16, 16);
+      if (hayProblema()) dibujarSprite(Icon_Alarm, x, y, 16, 16);
       continue;
     }
 

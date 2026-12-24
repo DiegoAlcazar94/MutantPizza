@@ -528,9 +528,16 @@ static void dibujarDisciplina() {
   tft.print("Desob: ");
   tft.print(juego.desobediencia);
   tft.print("/5");
-  if (juego.desobediencia > 0) {
-    tft.setCursor(10, 75);
+  if (juego.minutosParaRenir > 0) {
+    tft.setCursor(10, 70);
+    tft.print("Se ha portado mal!");
+    tft.setCursor(10, 85);
     tft.print("CENTRO: reprimenda");
+  } else if (juego.desobediencia > 0) {
+    tft.setCursor(10, 70);
+    tft.print("Ahora se porta bien.");
+    tft.setCursor(10, 85);
+    tft.print("Si la rines, triste");
   } else {
     tft.setTextColor(COLOR_VERDE);
     tft.setCursor(10, 75);
@@ -670,6 +677,7 @@ static uint32_t firmaDatos() {
   firma = firma * 2  + juego.sucia;
   firma = firma * 2  + juego.enferma;
   firma = firma * 2  + juego.luzApagada;
+  firma = firma * 2  + (juego.minutosParaRenir > 0);
   return firma;
 }
 

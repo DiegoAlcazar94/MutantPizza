@@ -23,6 +23,7 @@ void iniciarJuego() {
   juego.edadEnMinutos           = 0;
   juego.minutosEnFaseActual     = 0;
   juego.iconoSeleccionado       = 0;
+  juego.minutosParaRenir        = 0;
   juego.minutosConFrio          = 0;
   juego.minutosSucia            = 0;
   juego.diasSinCalor            = 0;
@@ -134,6 +135,7 @@ void tickJuego() {
   }
 
   juego.edadEnMinutos++;
+  if (juego.minutosParaRenir > 0) juego.minutosParaRenir--;
   juego.minutosEnFaseActual++;
 
   // Temperatura baja siempre

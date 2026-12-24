@@ -343,7 +343,7 @@ static void dibujarLimpiar() {
     tft.setCursor(10, 60);
     tft.print("Mascota sucia.");
     tft.setCursor(10, 75);
-    tft.print("CENTRO: limpiar");
+    tft.print("CENTRO: soplar");
   } else {
     tft.setTextColor(COLOR_VERDE);
     tft.setCursor(10, 60);
@@ -352,6 +352,54 @@ static void dibujarLimpiar() {
   tft.setTextColor(COLOR_GRIS);
   tft.setCursor(10, 110);
   tft.print("DER: volver");
+}
+
+void animarSoplido() {
+  const int NUM_SOPLIDOS = 3;
+  const int NUM_PASOS    = 5;
+  const int NUM_MOTAS    = 6;
+
+  const uint16_t* spriteActual = nullptr;
+  int tamano = 32;
+  obtenerSprite(&spriteActual, &tamano);
+
+  int xMascota = 82;
+  int yMascota = (128 - tamano) / 2;
+
+  tft.fillScreen(COLOR_FONDO_HUEVO);
+
+  for (int soplido = 0; soplido < NUM_SOPLIDOS; soplido++) {
+    for (int paso = 0; paso < NUM_PASOS; paso++) {
+      // La ráfaga de aire avanza hacia la pizza
+      tft.fillRect(0, 56, 80, 16, COLOR_FONDO_HUEVO);
+      dibujarSprite(Icon_Blow, 8 + paso * 13, 56, 16, 16);
+
+      // La pizza y sus motas de suciedad
+      tft.fillRect(80, 30, 80, 68, COLOR_FONDO_HUEVO);
+      dibujarSprite(spriteActual, xMascota, yMascota, tamano, tamano);
+      for (int mota = 0; mota < NUM_MOTAS; mota++) {
+        int turno = mota / 2; // Cada soplido se lleva dos motas
+        if (turno < soplido) continue;
+        int x = xMascota + 4 + (mota * 7) % (tamano - 8);
+        int y = yMascota + 4 + (mota * 13) % (tamano - 8);
+        if (turno == soplido) {
+          x += paso * 16;
+          y -= paso * 2;
+        }
+        if (x < 157) tft.fillCircle(x, y, 2, COLOR_NEGRO);
+      }
+      delay(60);
+    }
+    sonarLimpiar();
+  }
+
+  tft.fillScreen(COLOR_FONDO_HUEVO);
+  dibujarSprite(spriteActual, xMascota, yMascota, tamano, tamano);
+  tft.setTextColor(COLOR_NEGRO);
+  tft.setTextSize(1);
+  tft.setCursor(15, 60);
+  tft.print("Limpita!");
+  delay(700);
 }
 
 static void dibujarStats() {

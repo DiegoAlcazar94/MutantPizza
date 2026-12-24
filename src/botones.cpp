@@ -146,10 +146,12 @@ void leerBotones() {
     case PANTALLA_LIMPIAR:
       if (pulsadoCen) {
         if (juego.sucia) {
+          animarSoplido();
           juego.sucia          = false;
           juego.diasSinLimpiar = 0;
           juego.minutosSucia   = 0;
-          sonarLimpiar();
+          juego.pantallaActual = PANTALLA_MASCOTA;
+          forzarRedibujadoPantalla();
         }
         ultimoTiempo = ahora;
       }

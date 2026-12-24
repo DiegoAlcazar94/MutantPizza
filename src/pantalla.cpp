@@ -10,8 +10,8 @@ static int posX = 64;
 static int dirX = 2;
 static bool necesidadRedibujarFondo = true;
 
-// Buffer en RAM para hacer la copia de seguridad de la zona donde se moverá la mascota (hasta 56x56)
-static uint16_t bufferFondoMascota[56 * 56]; 
+// Buffer en RAM para hacer la copia de seguridad de la zona donde se moverá la mascota (hasta 64x64)
+static uint16_t bufferFondoMascota[64 * 64]; 
 static int posXAnterior = 64;
 static int posYAnterior = 48;
 static int tamanoAnterior = 56;
@@ -96,7 +96,7 @@ static void obtenerSprite(const uint16_t** sprite, int* tamano) {
       else              *sprite = (frameActual == 0) ? Baby_Idle0       : Baby_Idle1;
       break;
     case FASE_TODDLER:
-      *tamano = 40;
+      *tamano = 32;
       if (usarSleep)    *sprite = (frameActual == 0) ? Toddler_Sleep0   : Toddler_Sleep1;
       else if (usarIll) *sprite = (frameActual == 0) ? Toddler_Ill0     : Toddler_Ill1;
       else              *sprite = (frameActual == 0) ? Toddler_Idle0    : Toddler_Idle1;
@@ -108,13 +108,13 @@ static void obtenerSprite(const uint16_t** sprite, int* tamano) {
       else              *sprite = (frameActual == 0) ? Teenager_Idle0   : Teenager_Idle1;
       break;
     case FASE_ADULTO:
-      *tamano = 56;
+      *tamano = 64;
       if (usarSleep)    *sprite = (frameActual == 0) ? Adult_Sleep0     : Adult_Sleep1;
       else if (usarIll) *sprite = (frameActual == 0) ? Adult_Ill0       : Adult_Ill1;
       else              *sprite = (frameActual == 0) ? Adult_Idle0      : Adult_Idle1;
       break;
     case FASE_MALDITO:
-      *tamano = 56;
+      *tamano = 64;
       if (usarSleep)    *sprite = (frameActual == 0) ? Cursed_Sleep0    : Cursed_Sleep1;
       else if (usarIll) *sprite = (frameActual == 0) ? Cursed_Ill0      : Cursed_Ill1;
       else              *sprite = (frameActual == 0) ? Cursed_Idle0     : Cursed_Idle1;
@@ -233,13 +233,13 @@ static void dibujarMascota() {
   if (juego.sucia) {
     tft.setTextColor(COLOR_NARANJA);
     tft.setTextSize(1);
-    tft.setCursor(5, 95);
+    tft.setCursor(5, 98);
     tft.print("~ sucia");
   }
   if (juego.enferma) {
     tft.setTextColor(COLOR_ROJO);
     tft.setTextSize(1);
-    tft.setCursor(100, 95);
+    tft.setCursor(100, 98);
     tft.print("+ enferma");
   }
 }
@@ -562,7 +562,7 @@ static void dibujarEvolucion() {
   int tamanoFinal = 32;
   obtenerSprite(&spriteNuevo, &tamanoFinal);
 
-  for (int tam = tamanoFinal * 2; tam >= tamanoFinal; tam -= tamanoFinal / 2) {
+  for (int tam = 80; tam >= tamanoFinal; tam -= 16) {
     tft.fillRect(0, 45, 160, 80, COLOR_NEGRO);
     int xi = (160 - tam) / 2;
     int yi = 45 + (80 - tam) / 2;

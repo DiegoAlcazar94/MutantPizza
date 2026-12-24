@@ -131,5 +131,6 @@ void tickJuego() {
   }
 
   comprobarMuerte();
+  if (!juego.viva) return; // Si ha muerto no evoluciona (taparía la pantalla de muerte)
   comprobarEvolucion();
 }

@@ -19,6 +19,25 @@ static bool primerRenderMascota = true;
 
 
 
+// Color del fondo en un punto. Con la luz apagada se ve a la mitad de brillo.
+static uint16_t colorFondo(int x, int y) {
+  uint16_t color = pgm_read_word(&Background[y * 160 + x]);
+  if (juego.luzApagada) color = (color >> 1) & 0x7BEF;
+  return color;
+}
+
+// Repinta un trozo del fondo, fila a fila
+static void dibujarZonaFondo(int x, int y, int w, int h) {
+  uint16_t fila[160];
+  if (x < 0) { w += x; x = 0; }
+  if (x + w > 160) w = 160 - x;
+  if (w <= 0) return;
+  for (int j = y; j < y + h && j < 128; j++) {
+    for (int i = 0; i < w; i++) fila[i] = colorFondo(x + i, j);
+    tft.drawRGBBitmap(x, j, fila, w, 1);
+  }
+}
+
 // 1. Guarda en la RAM los píxeles del fondo exactos donde se va a dibujar la mascota
 static void guardarFondoBajoMascota(int16_t x, int16_t y, int16_t w, int16_t h) {
   tft.startWrite();
@@ -31,7 +50,7 @@ static void guardarFondoBajoMascota(int16_t x, int16_t y, int16_t w, int16_t h) 
       if (px < 0 || px >= 160) continue;
 
       // Lectura desde Flash a la RAM solo en el área reducida de la mascota
-      bufferFondoMascota[j * w + i] = pgm_read_word(&Background[py * 160 + px]);
+      bufferFondoMascota[j * w + i] = colorFondo(px, py);
     }
   }
   tft.endWrite();
@@ -62,7 +81,7 @@ static void dibujarSprite(const uint16_t* sprite, int x, int y, int w, int h) {
 }
 
 static void dibujarFondo() {
-  tft.drawRGBBitmap(0, 0, Background, 160, 128);
+  dibujarZonaFondo(0, 0, 160, 128);
 }
 
 static void obtenerSprite(const uint16_t** sprite, int* tamano) {
@@ -172,8 +191,9 @@ static void dibujarMascota() {
     restaurarFondoMascota();
   }
 
-  // 2. MOVER LA MASCOTA
-  posX += dirX;
+  // 2. MOVER LA MASCOTA (dormida se queda quieta)
+  bool dormida = juego.durmiendo && juego.luzApagada;
+  if (!dormida) posX += dirX;
   if (posX <= 2) {
     posX = 2;
     dirX = -dirX;
@@ -201,10 +221,11 @@ static void dibujarMascota() {
     tft.print("*");
   }
 
-  if (juego.durmiendo && juego.luzApagada) {
+  if (dormida) {
     tft.setTextColor(COLOR_NEGRO);
     tft.setTextSize(1);
     int xText = (posX + tamano + 10 < 150) ? (posX + tamano + 2) : (posX - 20);
+    dibujarZonaFondo(xText, y, 18, 8); // Borra las "z" anteriores
     tft.setCursor(xText, y);
     tft.print(frameActual == 0 ? "z" : "z z");
   }

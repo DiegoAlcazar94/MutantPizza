@@ -7,6 +7,7 @@
 #include "pantalla.h"
 #include "fases.h"
 #include "sonidos.h"
+#include "guardado.h"
 
 // Variable global del juego
 EstadoJuego juego;
@@ -30,16 +31,10 @@ void setup() {
   iniciarBotones();
   iniciarSonido();
   iniciarJuego();
+  cargarPartida(); // Si hay una partida guardada, sigue por donde iba
 
   Serial.println("--- MutantPizza Tamagotchi ---");
-  // prueba 2
-    pinMode(32, OUTPUT);
-  for (int i = 0; i < 500; i++) {
-    digitalWrite(32, HIGH);
-    delayMicroseconds(500); // 1 kHz
-    digitalWrite(32, LOW);
-    delayMicroseconds(500);
-  }
+  sonarInicio();
 }
 
 void loop() {
@@ -53,9 +48,11 @@ void loop() {
     ultimoTick = ahora;
     tickJuego();
   }
+  guardarSiHaceFalta();
 
-  // 3. Refresco de pantalla y animaciones (cada 500 ms)
-  if (ahora - ultimoFrame >= 500) {
+  // 3. Refresco de pantalla y animaciones (más rápido en el minijuego)
+  unsigned long msFrame = (juego.pantallaActual == PANTALLA_JUGAR) ? 100 : 500;
+  if (ahora - ultimoFrame >= msFrame) {
     ultimoFrame = ahora;
     actualizarPantalla();
   }

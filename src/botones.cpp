@@ -29,15 +29,6 @@ void leerBotones() {
   bool pulsadoCen = (cen == LOW && ultimoCen == HIGH);
   bool pulsadoDer = (der == LOW && ultimoDer == HIGH);
 
-  // Silenciar con dos laterales a la vez
-  if (pulsadoIzq && pulsadoDer) {
-    juego.silenciado = !juego.silenciado;
-    ultimoTiempo = ahora;
-    ultimoIzq = izq;
-    ultimoDer = der;
-    return;
-  }
-
   // Reinicio en pantalla de muerte manteniendo botones laterales
   if (juego.pantallaActual == PANTALLA_MUERTE) {
     bool ambosLaterales = (izq == LOW && der == LOW);
@@ -61,6 +52,22 @@ void leerBotones() {
     return;
   }
 
+  // Silenciar con dos laterales a la vez. Nadie los pulsa en el mismo instante
+  // exacto, así que al notar uno esperamos un momento por si llega el otro.
+  if (pulsadoIzq || pulsadoDer) {
+    delay(60);
+    if (digitalRead(PIN_IZQ) == LOW && digitalRead(PIN_DER) == LOW) {
+      juego.silenciado = !juego.silenciado;
+      sonarAccion(); // Solo se oye si se acaba de activar el sonido
+      forzarRedibujadoPantalla();
+      ultimoTiempo = ahora;
+      ultimoIzq = LOW;
+      ultimoCen = cen;
+      ultimoDer = LOW;
+      return;
+    }
+  }
+
   switch (juego.pantallaActual) {
 
     case PANTALLA_ANIMACION_HUEVO:
@@ -82,9 +89,12 @@ void leerBotones() {
         ultimoTiempo = ahora;
       }
       if (pulsadoDer) {
-        juego.horaConfigurada       = true;
-        juego.minutosEnFaseActual  = 0; 
-        juego.pantallaActual       = PANTALLA_ANIMACION_HUEVO;
+        // La cuenta para nacer solo empieza la primera vez que se guarda la hora
+        if (!juego.horaConfigurada) juego.minutosEnFaseActual = 0;
+        juego.horaConfigurada = true;
+        juego.pantallaActual  = (juego.fase == FASE_HUEVO) ? PANTALLA_ANIMACION_HUEVO
+                                                           : PANTALLA_MASCOTA;
+        forzarRedibujadoPantalla();
         sonarAccion();    
         ultimoTiempo = ahora;
       }
@@ -108,6 +118,9 @@ void leerBotones() {
             PANTALLA_LIMPIAR, PANTALLA_STATS, PANTALLA_DISCIPLINA
           };
           juego.pantallaActual = destinos[juego.iconoSeleccionado];
+
+          // Cada vez que se entra a jugar empieza una partida nueva
+          if (juego.pantallaActual == PANTALLA_JUGAR) iniciarMinijuego();
         }
         ultimoTiempo = ahora;
       }
@@ -126,6 +139,9 @@ void leerBotones() {
         if (juego.enferma) {
           juego.enferma     = false;
           juego.diasEnfermo = 0;
+          // Al curarla vuelve a empezar la cuenta para enfermar
+          juego.minutosConFrio = 0;
+          juego.minutosSucia   = 0;
           sonarCurar();
         }
         ultimoTiempo = ahora;
@@ -140,9 +156,12 @@ void leerBotones() {
     case PANTALLA_LIMPIAR:
       if (pulsadoCen) {
         if (juego.sucia) {
+          animarSoplido();
           juego.sucia          = false;
           juego.diasSinLimpiar = 0;
-          sonarLimpiar();
+          juego.minutosSucia   = 0;
+          juego.pantallaActual = PANTALLA_MASCOTA;
+          forzarRedibujadoPantalla();
         }
         ultimoTiempo = ahora;
       }
@@ -166,6 +185,12 @@ void leerBotones() {
       break;
 
     case PANTALLA_STATS:
+      if (pulsadoCen) {
+        juego.pantallaActual = PANTALLA_SETEAR_HORA;
+        ultimoTiempo = ahora;
+        break;
+      }
+      // Sin break: el botón derecho vuelve atrás igual que en la siguiente
     case PANTALLA_ESTADO_ALTERADO:
       if (pulsadoDer) {
         juego.pantallaActual = PANTALLA_MASCOTA;

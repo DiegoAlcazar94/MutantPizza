@@ -3,6 +3,7 @@
 #include "juego.h"
 
 void iniciarSonido();
+void sonarInicio();
 void sonarNavegacion();
 void sonarAccion();
 void sonarComer();

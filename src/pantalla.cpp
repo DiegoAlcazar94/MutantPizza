@@ -2,6 +2,7 @@
 #include "minijuego.h"
 #include "sprites/sprites.h"
 #include "sonidos.h"
+#include "fases.h"
 #include <pgmspace.h>
 
 static uint8_t frameActual = 0;
@@ -9,14 +10,33 @@ static int posX = 64;
 static int dirX = 2;
 static bool necesidadRedibujarFondo = true;
 
-// Buffer en RAM para hacer la copia de seguridad de la zona donde se moverá la mascota (hasta 56x56)
-static uint16_t bufferFondoMascota[56 * 56]; 
+// Buffer en RAM para hacer la copia de seguridad de la zona donde se moverá la mascota (hasta 64x64)
+static uint16_t bufferFondoMascota[64 * 64]; 
 static int posXAnterior = 64;
 static int posYAnterior = 48;
 static int tamanoAnterior = 56;
 static bool primerRenderMascota = true;
 
 
+
+// Color del fondo en un punto. Con la luz apagada se ve a la mitad de brillo.
+static uint16_t colorFondo(int x, int y) {
+  uint16_t color = pgm_read_word(&Background[y * 160 + x]);
+  if (juego.luzApagada) color = (color >> 1) & 0x7BEF;
+  return color;
+}
+
+// Repinta un trozo del fondo, fila a fila
+static void dibujarZonaFondo(int x, int y, int w, int h) {
+  uint16_t fila[160];
+  if (x < 0) { w += x; x = 0; }
+  if (x + w > 160) w = 160 - x;
+  if (w <= 0) return;
+  for (int j = y; j < y + h && j < 128; j++) {
+    for (int i = 0; i < w; i++) fila[i] = colorFondo(x + i, j);
+    tft.drawRGBBitmap(x, j, fila, w, 1);
+  }
+}
 
 // 1. Guarda en la RAM los píxeles del fondo exactos donde se va a dibujar la mascota
 static void guardarFondoBajoMascota(int16_t x, int16_t y, int16_t w, int16_t h) {
@@ -30,7 +50,7 @@ static void guardarFondoBajoMascota(int16_t x, int16_t y, int16_t w, int16_t h) 
       if (px < 0 || px >= 160) continue;
 
       // Lectura desde Flash a la RAM solo en el área reducida de la mascota
-      bufferFondoMascota[j * w + i] = pgm_read_word(&Background[py * 160 + px]);
+      bufferFondoMascota[j * w + i] = colorFondo(px, py);
     }
   }
   tft.endWrite();
@@ -61,7 +81,7 @@ static void dibujarSprite(const uint16_t* sprite, int x, int y, int w, int h) {
 }
 
 static void dibujarFondo() {
-  tft.drawRGBBitmap(0, 0, Background, 160, 128);
+  dibujarZonaFondo(0, 0, 160, 128);
 }
 
 static void obtenerSprite(const uint16_t** sprite, int* tamano) {
@@ -76,7 +96,7 @@ static void obtenerSprite(const uint16_t** sprite, int* tamano) {
       else              *sprite = (frameActual == 0) ? Baby_Idle0       : Baby_Idle1;
       break;
     case FASE_TODDLER:
-      *tamano = 40;
+      *tamano = 32;
       if (usarSleep)    *sprite = (frameActual == 0) ? Toddler_Sleep0   : Toddler_Sleep1;
       else if (usarIll) *sprite = (frameActual == 0) ? Toddler_Ill0     : Toddler_Ill1;
       else              *sprite = (frameActual == 0) ? Toddler_Idle0    : Toddler_Idle1;
@@ -88,13 +108,13 @@ static void obtenerSprite(const uint16_t** sprite, int* tamano) {
       else              *sprite = (frameActual == 0) ? Teenager_Idle0   : Teenager_Idle1;
       break;
     case FASE_ADULTO:
-      *tamano = 56;
+      *tamano = 64;
       if (usarSleep)    *sprite = (frameActual == 0) ? Adult_Sleep0     : Adult_Sleep1;
       else if (usarIll) *sprite = (frameActual == 0) ? Adult_Ill0       : Adult_Ill1;
       else              *sprite = (frameActual == 0) ? Adult_Idle0      : Adult_Idle1;
       break;
     case FASE_MALDITO:
-      *tamano = 56;
+      *tamano = 64;
       if (usarSleep)    *sprite = (frameActual == 0) ? Cursed_Sleep0    : Cursed_Sleep1;
       else if (usarIll) *sprite = (frameActual == 0) ? Cursed_Ill0      : Cursed_Ill1;
       else              *sprite = (frameActual == 0) ? Cursed_Idle0     : Cursed_Idle1;
@@ -107,6 +127,13 @@ static void obtenerSprite(const uint16_t** sprite, int* tamano) {
 }
 
 static void dibujarIconos() {
+  if (juego.silenciado) {
+    tft.setTextColor(COLOR_NEGRO);
+    tft.setTextSize(1);
+    tft.setCursor(130, 24);
+    tft.print("MUDO");
+  }
+
   const uint16_t* iconosArr[] = {
     Icon_Eat,
     juego.luzApagada ? Icon_LightOff : Icon_LightOn1,
@@ -135,9 +162,7 @@ static void dibujarIconos() {
     int y = 110;
 
     if (i == 3) {
-      bool hayProblema = juego.enferma || juego.sucia || 
-                         juego.desobediencia >= 4 || juego.temperatura == 0 || juego.felicidad == 0;
-      if (hayProblema) dibujarSprite(Icon_Alarm, x, y, 16, 16);
+      if (hayProblema()) dibujarSprite(Icon_Alarm, x, y, 16, 16);
       continue;
     }
 
@@ -166,8 +191,9 @@ static void dibujarMascota() {
     restaurarFondoMascota();
   }
 
-  // 2. MOVER LA MASCOTA
-  posX += dirX;
+  // 2. MOVER LA MASCOTA (dormida se queda quieta)
+  bool dormida = juego.durmiendo && juego.luzApagada;
+  if (!dormida) posX += dirX;
   if (posX <= 2) {
     posX = 2;
     dirX = -dirX;
@@ -195,10 +221,11 @@ static void dibujarMascota() {
     tft.print("*");
   }
 
-  if (juego.durmiendo && juego.luzApagada) {
+  if (dormida) {
     tft.setTextColor(COLOR_NEGRO);
     tft.setTextSize(1);
     int xText = (posX + tamano + 10 < 150) ? (posX + tamano + 2) : (posX - 20);
+    dibujarZonaFondo(xText, y, 18, 8); // Borra las "z" anteriores
     tft.setCursor(xText, y);
     tft.print(frameActual == 0 ? "z" : "z z");
   }
@@ -206,13 +233,13 @@ static void dibujarMascota() {
   if (juego.sucia) {
     tft.setTextColor(COLOR_NARANJA);
     tft.setTextSize(1);
-    tft.setCursor(5, 95);
+    tft.setCursor(5, 98);
     tft.print("~ sucia");
   }
   if (juego.enferma) {
     tft.setTextColor(COLOR_ROJO);
     tft.setTextSize(1);
-    tft.setCursor(100, 95);
+    tft.setCursor(100, 98);
     tft.print("+ enferma");
   }
 }
@@ -282,6 +309,7 @@ static void dibujarComer() {
 
   juego.temperatura    = 5;
   juego.diasSinCalor   = 0;
+  juego.minutosConFrio = 0;
   juego.pantallaActual = PANTALLA_MASCOTA;
   forzarRedibujadoPantalla();
   tft.fillScreen(COLOR_NEGRO);
@@ -305,11 +333,7 @@ static void dibujarLuz() {
 }
 
 static void dibujarJugar() {
-  static uint8_t pantallaAnterior = PANTALLA_MASCOTA;
-  if (pantallaAnterior != PANTALLA_JUGAR) {
-    iniciarMinijuego();
-  }
-  pantallaAnterior = juego.pantallaActual;
+  // La partida se inicia en botones.cpp, al entrar desde el menú
   actualizarMinijuego();
 }
 
@@ -346,7 +370,7 @@ static void dibujarLimpiar() {
     tft.setCursor(10, 60);
     tft.print("Mascota sucia.");
     tft.setCursor(10, 75);
-    tft.print("CENTRO: limpiar");
+    tft.print("CENTRO: soplar");
   } else {
     tft.setTextColor(COLOR_VERDE);
     tft.setCursor(10, 60);
@@ -355,6 +379,54 @@ static void dibujarLimpiar() {
   tft.setTextColor(COLOR_GRIS);
   tft.setCursor(10, 110);
   tft.print("DER: volver");
+}
+
+void animarSoplido() {
+  const int NUM_SOPLIDOS = 3;
+  const int NUM_PASOS    = 5;
+  const int NUM_MOTAS    = 6;
+
+  const uint16_t* spriteActual = nullptr;
+  int tamano = 32;
+  obtenerSprite(&spriteActual, &tamano);
+
+  int xMascota = 82;
+  int yMascota = (128 - tamano) / 2;
+
+  tft.fillScreen(COLOR_FONDO_HUEVO);
+
+  for (int soplido = 0; soplido < NUM_SOPLIDOS; soplido++) {
+    for (int paso = 0; paso < NUM_PASOS; paso++) {
+      // La ráfaga de aire avanza hacia la pizza
+      tft.fillRect(0, 56, 80, 16, COLOR_FONDO_HUEVO);
+      dibujarSprite(Icon_Blow, 8 + paso * 13, 56, 16, 16);
+
+      // La pizza y sus motas de suciedad
+      tft.fillRect(80, 30, 80, 68, COLOR_FONDO_HUEVO);
+      dibujarSprite(spriteActual, xMascota, yMascota, tamano, tamano);
+      for (int mota = 0; mota < NUM_MOTAS; mota++) {
+        int turno = mota / 2; // Cada soplido se lleva dos motas
+        if (turno < soplido) continue;
+        int x = xMascota + 4 + (mota * 7) % (tamano - 8);
+        int y = yMascota + 4 + (mota * 13) % (tamano - 8);
+        if (turno == soplido) {
+          x += paso * 16;
+          y -= paso * 2;
+        }
+        if (x < 157) tft.fillCircle(x, y, 2, COLOR_NEGRO);
+      }
+      delay(60);
+    }
+    sonarLimpiar();
+  }
+
+  tft.fillScreen(COLOR_FONDO_HUEVO);
+  dibujarSprite(spriteActual, xMascota, yMascota, tamano, tamano);
+  tft.setTextColor(COLOR_NEGRO);
+  tft.setTextSize(1);
+  tft.setCursor(15, 60);
+  tft.print("Limpita!");
+  delay(700);
 }
 
 static void dibujarStats() {
@@ -369,7 +441,19 @@ static void dibujarStats() {
   tft.setCursor(5, 85);  tft.print("ENFERMA:  "); tft.print(juego.enferma ? "SI" : "NO");
   tft.setCursor(5, 100); tft.print("FASE:     "); tft.print(juego.fase);
   tft.setTextColor(COLOR_GRIS);
-  tft.setCursor(5, 115); tft.print("DER: volver");
+  tft.setCursor(5, 115); tft.print("CEN:hora  DER:volver");
+
+  // Reloj y edad a la derecha
+  tft.setTextColor(COLOR_AMARILLO);
+  tft.setCursor(100, 10);
+  if (juego.hora < 10) tft.print("0");
+  tft.print(juego.hora);
+  tft.print(":");
+  if (juego.minutos < 10) tft.print("0");
+  tft.print(juego.minutos);
+  tft.setCursor(100, 25);
+  tft.print("Dia ");
+  tft.print(juego.edadEnMinutos / 1440 + 1);
 }
 
 static void dibujarDisciplina() {
@@ -478,7 +562,7 @@ static void dibujarEvolucion() {
   int tamanoFinal = 32;
   obtenerSprite(&spriteNuevo, &tamanoFinal);
 
-  for (int tam = tamanoFinal * 2; tam >= tamanoFinal; tam -= tamanoFinal / 2) {
+  for (int tam = 80; tam >= tamanoFinal; tam -= 16) {
     tft.fillRect(0, 45, 160, 80, COLOR_NEGRO);
     int xi = (160 - tam) / 2;
     int yi = 45 + (80 - tam) / 2;

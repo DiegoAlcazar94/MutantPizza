@@ -7,3 +7,6 @@ void iniciarJuego();
 
 // Se llama cada minuto — baja stats, comprueba muertes, evoluciones
 void tickJuego();
+
+// Dice si la mascota necesita algo (enciende el icono de alarma)
+bool hayProblema();

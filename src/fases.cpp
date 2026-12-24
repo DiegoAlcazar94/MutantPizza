@@ -1,4 +1,6 @@
 #include "fases.h"
+#include "pantalla.h"
+#include "sonidos.h"
 
 void iniciarJuego() {
   juego.pantallaActual          = PANTALLA_ANIMACION_HUEVO;
@@ -6,6 +8,7 @@ void iniciarJuego() {
   juego.energia                 = 5;
   juego.felicidad               = 5;
   juego.desobediencia           = 0;
+  juego.victorias               = 0;
   juego.enferma                 = false;
   juego.sucia                   = false;
   juego.maldita                 = false;
@@ -20,6 +23,8 @@ void iniciarJuego() {
   juego.edadEnMinutos           = 0;
   juego.minutosEnFaseActual     = 0;
   juego.iconoSeleccionado       = 0;
+  juego.minutosConFrio          = 0;
+  juego.minutosSucia            = 0;
   juego.diasSinCalor            = 0;
   juego.diasSinLimpiar          = 0;
   juego.diasEnfermo             = 0;
@@ -29,11 +34,30 @@ void iniciarJuego() {
   juego.botonesLateralesMuerte  = false;
 }
 
+// Enferma por frío o suciedad prolongados, y antes si se juntan los dos
+static void comprobarEnfermedad() {
+  if (juego.enferma) return;
+
+  if (juego.temperatura == 0) juego.minutosConFrio++; else juego.minutosConFrio = 0;
+  if (juego.sucia)            juego.minutosSucia++;   else juego.minutosSucia   = 0;
+
+  bool muchoFrio      = juego.minutosConFrio >= MINUTOS_ENFERMAR_UNA_CAUSA;
+  bool muchaSuciedad  = juego.minutosSucia   >= MINUTOS_ENFERMAR_UNA_CAUSA;
+  bool ambasALaVez    = juego.minutosConFrio >= MINUTOS_ENFERMAR_AMBAS &&
+                        juego.minutosSucia   >= MINUTOS_ENFERMAR_AMBAS;
+
+  if (muchoFrio || muchaSuciedad || ambasALaVez) juego.enferma = true;
+}
+
 static void comprobarMuerte() {
   if (juego.diasSinCalor    >= DIAS_SIN_CALOR)    juego.viva = false;
   if (juego.diasSinLimpiar  >= DIAS_SIN_LIMPIAR)  juego.viva = false;
   if (juego.diasEnfermo     >= DIAS_ENFERMO)       juego.viva = false;
   if (juego.diasSinFeliz    >= DIAS_SIN_FELIZ)     juego.viva = false;
+
+  // La maldita solo vive un día
+  if (juego.fase == FASE_MALDITO &&
+      juego.minutosEnFaseActual >= (uint32_t)DIAS_VIDA_MALDITA * 24 * 60) juego.viva = false;
 
   if (!juego.viva) {
     juego.pantallaActual = PANTALLA_MUERTE;
@@ -67,13 +91,21 @@ static void actualizarReloj() {
     juego.hora    = (juego.hora + 1) % 24;
   }
 
-  if (juego.hora == HORA_DORMIR)    juego.durmiendo = true;
-  if (juego.hora == HORA_DESPERTAR) juego.durmiendo = false;
+  juego.durmiendo = (juego.hora >= HORA_DORMIR || juego.hora < HORA_DESPERTAR);
+}
+
+bool hayProblema() {
+  return juego.enferma || juego.sucia || juego.desobediencia >= 4 ||
+         juego.temperatura == 0 || juego.felicidad == 0 ||
+         (juego.durmiendo && !juego.luzApagada); // Pide que apagues la luz
 }
 
 void tickJuego() {
   if (!juego.viva) return;
   if (!juego.horaConfigurada) return;
+
+  bool problemaAntes  = hayProblema();
+  bool durmiendoAntes = juego.durmiendo;
 
   actualizarReloj();
 
@@ -106,7 +138,7 @@ void tickJuego() {
       if (juego.energia < 5) juego.energia++;
     }
   } else if (!juego.durmiendo) {
-    if(juego.edadEnMinutos % 60 == 0){
+    if(juego.edadEnMinutos % MINUTOS_BAJA_ENERGIA == 0){
       if (juego.energia > 0) juego.energia--;
     }
   }
@@ -115,6 +147,8 @@ void tickJuego() {
   if (juego.edadEnMinutos % 120 == 0) {
     if (!juego.sucia) juego.sucia = true;
   }
+
+  comprobarEnfermedad();
 
   // Desobediencia
   if(juego.edadEnMinutos % 90 == 0){
@@ -131,5 +165,13 @@ void tickJuego() {
   }
 
   comprobarMuerte();
+  if (!juego.viva) return; // Si ha muerto no evoluciona (taparía la pantalla de muerte)
   comprobarEvolucion();
+
+  // Repintar para que el icono de alarma aparezca o desaparezca al momento
+  if (hayProblema() != problemaAntes || juego.durmiendo != durmiendoAntes) {
+    forzarRedibujadoPantalla();
+  }
+  // Suena al empezar un problema, o al despertar si surgió de noche
+  if (hayProblema() && !juego.durmiendo && (!problemaAntes || durmiendoAntes)) sonarAlarma();
 }

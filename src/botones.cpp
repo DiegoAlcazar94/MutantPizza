@@ -108,6 +108,9 @@ void leerBotones() {
             PANTALLA_LIMPIAR, PANTALLA_STATS, PANTALLA_DISCIPLINA
           };
           juego.pantallaActual = destinos[juego.iconoSeleccionado];
+
+          // Cada vez que se entra a jugar empieza una partida nueva
+          if (juego.pantallaActual == PANTALLA_JUGAR) iniciarMinijuego();
         }
         ultimoTiempo = ahora;
       }

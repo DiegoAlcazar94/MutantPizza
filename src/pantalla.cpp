@@ -305,11 +305,7 @@ static void dibujarLuz() {
 }
 
 static void dibujarJugar() {
-  static uint8_t pantallaAnterior = PANTALLA_MASCOTA;
-  if (pantallaAnterior != PANTALLA_JUGAR) {
-    iniciarMinijuego();
-  }
-  pantallaAnterior = juego.pantallaActual;
+  // La partida se inicia en botones.cpp, al entrar desde el menú
   actualizarMinijuego();
 }
 
